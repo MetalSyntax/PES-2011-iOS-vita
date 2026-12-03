@@ -2,11 +2,14 @@
 // Cada parche lleva su evidencia (log/dump + desensamblado) y su dirección del Mach-O.
 #include <malloc.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
 
+#include "hle.h"
 #include "imports.h"
 #include "log.h"
 #include "macho.h"
+#include "options.h"
 #include "patch.h"
 #include "port_config.h"
 
@@ -98,6 +101,41 @@ static uint32_t p_s3e_fiber_create(uint32_t entry, uint32_t size, uint32_t arg, 
     return call_guest((void *)fiber_orig, entry, size, arg, buf);
 }
 
+// Ocultar stick y botones virtuales si opt_hide_controls (L+R / SELECT+START) o HIDE_BUTTONS 1 en controls.txt.
+static int hide_virtual_pad;
+static uint32_t pad_elems[3];
+static uintptr_t team_ctrl_orig, stick_render_orig, btn_render_orig;
+static void load_hide_buttons(void) {
+    FILE *f = fopen(DATA_PATH "controls.txt", "r");
+    if (!f)
+        return;
+    char line[96];
+    int v = 0;
+    while (fgets(line, sizeof(line), f))
+        if (line[0] != '#' && sscanf(line, "HIDE_BUTTONS %d", &v) == 1)
+            hide_virtual_pad = (v != 0);
+    fclose(f);
+    if (hide_virtual_pad)
+        l_info("controls.txt: botones virtuales ocultos");
+}
+static uint32_t p_stick_render(uint32_t elem, uint32_t a1, uint32_t a2, uint32_t a3) {
+    if (opt_hide_controls || hide_virtual_pad)
+        return 0;
+    return call_guest((void *)stick_render_orig, elem, a1, a2, a3);
+}
+static uint32_t p_btn_render(uint32_t elem, uint32_t a1, uint32_t a2, uint32_t a3) {
+    if ((opt_hide_controls || hide_virtual_pad) && elem &&
+        (elem == pad_elems[0] || elem == pad_elems[1] || elem == pad_elems[2]))
+        return 0;
+    return call_guest((void *)btn_render_orig, elem, a1, a2, a3);
+}
+static uint32_t p_team_ctrl_touch_update(uint32_t self, uint32_t a1, uint32_t a2, uint32_t a3) {
+    pad_elems[0] = *(uint32_t *)(self + 0x4c);
+    pad_elems[1] = *(uint32_t *)(self + 0x50);
+    pad_elems[2] = *(uint32_t *)(self + 0x54);
+    return call_guest((void *)team_ctrl_orig, self, a1, a2, a3);
+}
+
 void patch_init(void) {
     fiber_orig = hook_keep_arm(0x1fa54, (void *)p_s3e_fiber_create);
     // datos s3e en claro en el binario de staging (0xa1bbd4 = 0x6ff4c rebaseado). Con el PES2011 original
@@ -106,4 +144,9 @@ void patch_init(void) {
         fatal_error("game_app/" PORT_EXEC " sin descifrar: tools/stage_data.sh y volver a subirlo con tools/deploy_data.py");
     prep_orig = hook_keep_arm(0x275c2c, (void *)p_sqlite3_prepare_v2);
     macho_hook_addr(0xb130, (void *)p_s3eDecodeData);
+    // Ocultar controles virtuales con L+R, menú SELECT+START o HIDE_BUTTONS 1 en controls.txt
+    load_hide_buttons();
+    team_ctrl_orig = hook_keep_arm(0x16d23c, (void *)p_team_ctrl_touch_update);
+    stick_render_orig = hook_keep_arm(0x11e130, (void *)p_stick_render);
+    btn_render_orig = hook_keep_arm(0x13d1a0, (void *)p_btn_render);
 }

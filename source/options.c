@@ -25,7 +25,7 @@
 extern const unsigned char font8x8[];
 extern int port_rotation;
 
-int opt_filter = FILTER_SHARP, opt_msaa = 0, opt_msaa_active = 0, opt_stretch = PORT_STRETCH;
+int opt_filter = FILTER_SHARP, opt_msaa = 0, opt_msaa_active = 0, opt_stretch = PORT_STRETCH, opt_hide_controls = 0;
 static volatile int open_req, active;
 
 static const char *filter_names[] = {"bilinear", "sharp", "pixel"};
@@ -48,23 +48,31 @@ void options_load(void) {
                 port_rotation = v;
             else if (sscanf(line, "stretch=%d", &v) == 1)
                 opt_stretch = !!v;
+            else if (sscanf(line, "hide_controls=%d", &v) == 1)
+                opt_hide_controls = !!v;
         }
         fclose(f);
     }
     if (opt_filter == FILTER_PIXEL && !PORT_2D)
         opt_filter = FILTER_SHARP;
     opt_msaa_active = opt_msaa;
-    l_info("options.txt: filtro %s, MSAA %dx, rotación %d, pantalla completa %d", filter_names[opt_filter], opt_msaa,
-           port_rotation, opt_stretch);
+    l_info("options.txt: filtro %s, MSAA %dx, rotación %d, pantalla completa %d, ocultar controles %d",
+           filter_names[opt_filter], opt_msaa, port_rotation, opt_stretch, opt_hide_controls);
 }
 
 static void options_save(void) {
     FILE *f = fopen(OPTIONS_PATH, "w");
     if (!f)
         return;
-    fprintf(f, "filter=%s\nmsaa=%d\nrotation=%d\nstretch=%d\n", filter_names[opt_filter], opt_msaa, port_rotation,
-            opt_stretch);
+    fprintf(f, "filter=%s\nmsaa=%d\nrotation=%d\nstretch=%d\nhide_controls=%d\n", filter_names[opt_filter], opt_msaa,
+            port_rotation, opt_stretch, opt_hide_controls);
     fclose(f);
+}
+
+void options_toggle_hide_controls(void) {
+    opt_hide_controls = !opt_hide_controls;
+    options_save();
+    l_info("controles virtuales: %s", opt_hide_controls ? "ocultos (0% opacidad)" : "visibles");
 }
 
 int options_msaa_mode(void) {
@@ -77,9 +85,9 @@ int options_active(void) { return active; }
 
 // ---------------------------------------------------------------- panel
 
-enum { ROW_SIZE, ROW_FILTER, ROW_MSAA, ROW_ROT, ROWS };
+enum { ROW_SIZE, ROW_FILTER, ROW_MSAA, ROW_ROT, ROW_HIDE, ROWS };
 #define PW 480
-#define PH 128
+#define PH 144
 static uint32_t px[PW * PH]; // ABGR (GL_RGBA/UNSIGNED_BYTE en little endian)
 static GLuint tex;
 static int cursor;
@@ -105,7 +113,8 @@ static void text(int x, int y, uint32_t c, const char *s) {
 }
 
 static void render(void) {
-    static const char *labels[ROWS] = {"Screen size", "Screen filter", "Anti-aliasing (MSAA)", "Rotation"};
+    static const char *labels[ROWS] = {"Screen size", "Screen filter", "Anti-aliasing (MSAA)", "Rotation",
+                                       "Virtual controls"};
     char val[48];
     fill(0, PH, C_BG);
     text(16, 8, C_HEAD, "VIDEO OPTIONS");
@@ -121,13 +130,15 @@ static void render(void) {
         else if (r == ROW_MSAA)
             snprintf(val, sizeof(val), "%s%s", opt_msaa == 4 ? "4X" : opt_msaa == 2 ? "2X" : "OFF",
                      opt_msaa != opt_msaa_active ? " (RESTART)" : "");
-        else
+        else if (r == ROW_ROT)
             strcpy(val, rot_labels[port_rotation]);
+        else
+            strcpy(val, opt_hide_controls ? "HIDDEN (0% OPACITY)" : "VISIBLE");
         text(208, y, C_TEXT, val);
     }
-    text(16, 100, C_DIM, "LEFT/RIGHT or X change   O save & close");
-    text(16, 112, C_DIM, opt_msaa != opt_msaa_active ? "MSAA applies after restarting the game"
-                                                    : "MSAA costs GPU time on heavy 3D scenes");
+    text(16, 116, C_DIM, "LEFT/RIGHT or X change   O save & close");
+    text(16, 128, C_DIM, opt_msaa != opt_msaa_active ? "MSAA applies after restarting the game"
+                                                    : "L+R in game toggles virtual controls");
 }
 
 static void change(int row, int d) {
@@ -140,8 +151,10 @@ static void change(int row, int d) {
         static const int v[] = {0, 2, 4};
         int i = opt_msaa / 2; // 0,2,4 -> 0,1,2
         opt_msaa = v[(i + d + 3) % 3];
-    } else
+    } else if (row == ROW_ROT)
         port_rotation = (port_rotation + d + 3) % 3;
+    else
+        opt_hide_controls = !opt_hide_controls;
 }
 
 static void draw_panel(void) {

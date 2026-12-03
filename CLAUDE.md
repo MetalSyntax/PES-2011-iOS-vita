@@ -11,7 +11,7 @@ Leer `PORTING_PLAN.md` antes de tocar nada; el estado y la bitácora están en `
   `../HAWX-vita/tools/sync_runtime.sh .`). Propios de este juego: `source/port_config.h`, `source/patch.c`.
 - `tools/ios_prep.py` (rebase.bin/binds.bin), `tools/nib_prep.py`, `tools/gen_cxx.py`,
   `tools/stage_data.sh` (arma `ux0_data/pes2011ios/`), `tools/deploy_data.py` (FTP, `--logs`).
-- `hosttest/` = loader en Linux ARM32 (Docker): `hosttest/run.sh build` y `hosttest/run.sh run [s]`, logs en build/hosttest-data/pes2011ios/logs y capturas en build/hosttest-data/frames; ver "../Docs/Prueba-ARM32-sin-consola.md".
+- hosttest compartido `../ios-hosttest/` (no copiar al port): `../ios-hosttest/run.sh . build` y `../ios-hosttest/run.sh . run [s]`, logs en build/hosttest-data/pes2011ios/logs y capturas en build/hosttest-data/frames; ver "../Docs/Prueba-ARM32-sin-consola.md".
 - `game_app/` = `Payload/PES2011.app` del IPA (gitignored).
 - En la Vita: `ux0:data/pes2011ios/{game_app/, rebase.bin, binds.bin, nib.txt, nibs/, controls.txt, Documents/, logs/}`.
 

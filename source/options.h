@@ -13,3 +13,6 @@ void options_open(void);              // input.c: SELECT+START
 int options_pending(void);
 int options_active(void);             // menú abierto (el watchdog de uikit.c no cuenta ese tiempo)
 void options_run(void (*draw_game)(void)); // gles_present: bucle modal con el juego en pausa detrás
+
+extern int opt_hide_controls; // 1 = ocultar stick y botones virtuales en pantalla (opacidad 0%)
+void options_toggle_hide_controls(void); // input.c: L+R
