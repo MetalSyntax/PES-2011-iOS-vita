@@ -36,16 +36,14 @@ An unofficial, native **iOS-to-PS Vita wrapper port** of *Pro Evolution Soccer 2
 
 ## 🎮 Status & Playability
 
-**Status: In-game (beta v0.1)** — the game boots to the title screen, the menus and the team-selection screens
-work on physical hardware, and a friendly match (Exhibition) can be started. A purple tint on the ball and
-players during set pieces is still open (see [Known Issues](#-known-issues)).
+**Status: In-game (beta)** — tested on physical PS Vita hardware. The title screen, menus, and team-selection screens work, and an Exhibition match runs at ~30 FPS, with known bugs and visual glitches (see [Known Issues](#-known-issues)).
 
 - [x] **Mach-O loader & ObjC runtime**: maps the armv6 image at `0x98000000` with rebase data and import slots generated from the IPA by `tools/ios_prep.py`. *Verified on console.*
 - [x] **Graphics**: OpenGL ES 1.x → **vitaGL** (`SOFTFP_ABI=1`). The game draws a 320×480 portrait framebuffer that is rotated to landscape (default: landscape right) and shown at 960×544 (original aspect with side bars is the default; full screen is an option). *Verified on console.*
 - [x] **Touch & Controls**: the physical buttons drive the game through `controls.txt` (left stick as a virtual joystick, Cross, Circle/Square). *Verified on console.*
-- [x] **Options menu** (Select + Start): screen size, filter, MSAA and rotation, saved to `options.txt`. *Verified on console.*
-- [x] **Match**: the Exhibition match starts and runs; the player and ball models no longer deform after the skinning/rebase fixes. *Verified on console.*
-- [ ] **Set-piece colours**: the ball and players turn purple/red during kick-offs and corners and do not recover. Still open.
+- [x] **Options menu** (Select + Start): screen size, filter, MSAA, rotation, and hide virtual controls, saved to `options.txt`. *Verified on console.*
+- [x] **Match**: the Exhibition match starts and runs at ~30 FPS on physical hardware; the player and ball models no longer deform after the skinning/rebase fixes. *Verified on console.*
+- [ ] **Known bugs & glitches**: visual glitches (such as hair/lighting and set-piece tints) are still under active investigation.
 - [ ] **Audio**: music and sound effects are wired up (AudioFile callbacks decoded with mpg123, OpenAL). Not confirmed on console yet.
 - [ ] **Saves**: not confirmed on console yet.
 
@@ -56,17 +54,17 @@ players during set pieces is still open (see [Known Issues](#-known-issues)).
 | Feature | Status | Notes |
 | :--- | :---: | :--- |
 | Boots to gameplay | ✅ | Title screen, menus, team selection and an Exhibition match verified on hardware |
-| Graphics / renderer | 🟡 | vitaGL, GLES 1.x; set-piece purple/red tint still open |
+| Graphics / renderer | 🟡 | vitaGL, GLES 1.x; ~30 FPS in-game with known visual glitches |
 | Audio & music | 🧪 | AudioFile callbacks (mpg123) over OpenAL; not confirmed on console |
 | Video / cutscenes | ➖ | Not documented in this port |
 | Physical buttons | 🟡 | Cross, Circle and Square verified; Start not confirmed; Triangle, D-pad and shoulder buttons are not mapped |
 | Analog sticks / camera | ✅ | Left stick is a virtual joystick that moves the player |
 | Touch screen | ✅ | Touch input for menus and match |
-| Button remapping / port menu | ✅ | Select + Start options menu (screen size, filter, MSAA, rotation); no button remapping |
+| Button remapping / port menu | ✅ | Select + Start options menu (screen size, filter, MSAA, rotation, hide controls); no button remapping |
 | Save data | 🧪 | Saves go to `Documents/database/save.bin`; not confirmed on console |
 | Native trophies | ➖ | Not implemented |
 | Languages | ➖ | Not documented in this port |
-| Performance | 🧪 | No FPS measurement recorded in this README |
+| Performance | 🟡 | ~30 FPS in-game on physical PS Vita hardware (with known bugs and visual glitches) |
 | Online / IAP / ads | ➖ | StoreKit is stubbed (`source/storekit.c`), so there are no in-app purchases |
 | PS TV | 🧪 | Listed in the platform badge; no separate PS TV test recorded |
 
